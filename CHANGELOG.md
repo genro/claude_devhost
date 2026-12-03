@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Changed
+
+- **Breaking:** the name is `hostdev`, no longer `devhost`: the command, the plugin and the
+  skill. Install the plugin again as `hostdev@hostdev`.
+- **Breaking:** the state folder is `~/.local/state/hostdev/`. Stop each application with
+  the old version before the upgrade, then run `hostdev setup`: it adds the new import
+  line to the Caddyfile. Remove the old import line of `devhost` by hand.
+- **Breaking:** the script `skills/devhost/scripts/devhost.py` is removed. The launcher of
+  the plugin is `skills/hostdev/scripts/hostdev.py`.
+- `setup` does each pending step: it installs Caddy, adds the import line and starts the
+  Caddy service.
+- `check` gives the `pending` steps in place of one flag for each step.
+- `list` gives `lan_url` and `log` for each host, and the `url` has the path of the page.
+
+### Added
+
+- `hostdev` is a Python package with the `hostdev` command.
+- `start --lan` and `lan HOST on|off`: a second name `<name>.local` for the devices of the
+  local network, published through mDNS.
+- `ca`: send the root certificate of the local CA of Caddy to an iPhone with AirDrop.
+- `start --port PORT -- COMMAND`: start a command with no `launch.json`.
+- `hostdev` with no argument: an interactive menu.
+
+## [0.1.0]
+
+### Added
+
+- `start`, `stop`, `list`, `check` and `setup` for local servers at
+  `https://<name>.localhost` through Caddy.
