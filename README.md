@@ -41,8 +41,10 @@ Requirements: macOS, Homebrew, Python 3.9 or later.
 As a command:
 
 ```bash
-uv tool install git+https://github.com/genro/hostdev
+uv tool install hostdev
 ```
+
+`pipx install hostdev` gives the same result.
 
 As a Claude Code plugin:
 
