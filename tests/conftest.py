@@ -26,7 +26,7 @@ class LocalHostDev(HostDev):
 @pytest.fixture
 def hostdev(tmp_path):
     caddyfile = tmp_path / "Caddyfile"
-    instance = LocalHostDev(state_dir=tmp_path / "state", caddyfile=caddyfile)
+    instance = LocalHostDev(state_dir=tmp_path / "state", caddyfile=caddyfile, settle_time=0.3)
     yield instance
     for host in list(instance.read_instances()):
         instance.stop(host)
