@@ -1,6 +1,8 @@
 import json
+import sys
 
 import pytest
+from conftest import LocalHostDev
 
 from hostdev.core import PORT_RANGE, alive, listening
 
@@ -58,6 +60,21 @@ def test_start_reports_an_application_that_does_not_start(hostdev, tmp_path):
     assert result["error"] == "The application did not start."
     assert "no server" in result["tail"]
     assert hostdev.read_instances() == {}
+
+
+def test_start_reports_an_application_that_stops_after_the_port_listens(tmp_path):
+    late = ("import socket, sys, time; s = socket.socket(); "
+            "s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1); "
+            "s.bind(('127.0.0.1', int(sys.argv[1]))); s.listen(); time.sleep(0.5); "
+            "print('late failure'); sys.exit(3)")
+    hostdev = LocalHostDev(state_dir=tmp_path / "state", caddyfile=tmp_path / "Caddyfile",
+                           settle_time=2)
+    result = hostdev.start(cwd=str(tmp_path), name="late", port=8000,
+                           command=[sys.executable, "-c", late, "8000"])
+    assert result["error"] == "The application did not start."
+    assert "late failure" in result["tail"]
+    assert hostdev.read_instances() == {}
+    assert not (hostdev.sites_dir / "late.localhost.caddy").exists()
 
 
 def test_start_with_lan_adds_the_lan_name_to_the_site(hostdev, project):

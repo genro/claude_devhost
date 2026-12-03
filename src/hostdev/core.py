@@ -27,6 +27,7 @@ from pathlib import Path
 DEFAULT_STATE_DIR = Path.home() / ".local" / "state" / "hostdev"
 PORT_RANGE = range(8100, 8200)
 START_TIMEOUT = 90  # seconds until the port must listen
+SETTLE_TIME = 3  # seconds that the application must stay alive after the port listens
 CADDY_ADMIN_PORT = 2019
 SITE = "{names} {{\n\ttls internal\n\treverse_proxy 127.0.0.1:{port}\n}}\n"
 IMPORT_COMMENT = "# Local sites of hostdev: one file per host, written by hostdev.\n"
@@ -86,13 +87,18 @@ def listening(port):
 class HostDev:
     """The local applications of one state folder."""
 
-    def __init__(self, state_dir=None, caddyfile=None):
+    def __init__(self, state_dir=None, caddyfile=None, settle_time=SETTLE_TIME):
         self._state_dir = Path(state_dir) if state_dir else DEFAULT_STATE_DIR
         self._caddyfile = Path(caddyfile) if caddyfile else None
+        self._settle_time = settle_time
 
     @property
     def state_dir(self):
         return self._state_dir
+
+    @property
+    def settle_time(self):
+        return self._settle_time
 
     @property
     def sites_dir(self):
@@ -242,6 +248,24 @@ class HostDev:
 
     # ---------------------------------------------------------- start / stop
 
+    def started(self, process, port):
+        """True when the application listens on ``port`` and still runs after ``settle_time``.
+
+        Some servers open the port first and load the application after. A failure of
+        that load stops the process a moment after the port listens.
+        """
+        deadline = time.monotonic() + START_TIMEOUT
+        while not listening(port):
+            if process.poll() is not None or time.monotonic() > deadline:
+                return False
+            time.sleep(0.5)
+        settled = time.monotonic() + self.settle_time
+        while time.monotonic() < settled:
+            if process.poll() is not None:
+                return False
+            time.sleep(0.1)
+        return listening(port)
+
     def start(self, cwd=".", name=None, instance=None, config=None, lan=False,
               command=None, port=None, path="/"):
         """Start one application. ``command`` with ``port`` replaces launch.json."""
@@ -266,14 +290,11 @@ class HostDev:
             process = subprocess.Popen(argv, cwd=cwd, stdout=output, stderr=subprocess.STDOUT,
                                        env={**os.environ, "PORT": str(chosen)},
                                        start_new_session=True)
-        deadline = time.monotonic() + START_TIMEOUT
-        while not listening(chosen):
-            if process.poll() is not None or time.monotonic() > deadline:
-                if process.poll() is None:
-                    os.killpg(process.pid, signal.SIGTERM)
-                return {"error": "The application did not start.", "log": str(log),
-                        "tail": log.read_text()[-1500:]}
-            time.sleep(0.5)
+        if not self.started(process, chosen):
+            if process.poll() is None:
+                os.killpg(process.pid, signal.SIGTERM)
+            return {"error": "The application did not start.", "log": str(log),
+                    "tail": log.read_text()[-1500:]}
         entry = {"port": chosen, "pid": process.pid, "cwd": cwd, "log": str(log),
                  "command": argv, "path": launch.get("path", "/"),
                  "lan_pid": self.publish(host) if lan else None}
