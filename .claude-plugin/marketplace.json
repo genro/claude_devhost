@@ -1,0 +1,14 @@
+{
+  "name": "devhost",
+  "description": "Serve local development servers at https://<name>.localhost through Caddy.",
+  "owner": {
+    "name": "Giovanni Porcari"
+  },
+  "plugins": [
+    {
+      "name": "devhost",
+      "source": "./",
+      "description": "Serve local development servers at https://<name>.localhost through Caddy."
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "devhost",
+  "version": "0.1.0",
+  "description": "Serve local development servers at https://<name>.localhost through Caddy, with no port to remember.",
+  "author": {
+    "name": "Giovanni Porcari"
+  },
+  "license": "Apache-2.0"
+}
