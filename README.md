@@ -41,13 +41,13 @@ Requirements: macOS, Homebrew, Python 3.9 or later.
 As a command:
 
 ```bash
-uv tool install git+https://github.com/genro/claude_devhost
+uv tool install git+https://github.com/genro/hostdev
 ```
 
 As a Claude Code plugin:
 
 ```bash
-claude plugin marketplace add genro/claude_devhost
+claude plugin marketplace add genro/hostdev
 ```
 
 ```bash
