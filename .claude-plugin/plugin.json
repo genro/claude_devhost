@@ -1,7 +1,7 @@
 {
-  "name": "devhost",
-  "version": "0.1.0",
-  "description": "Serve local development servers at https://<name>.localhost through Caddy, with no port to remember.",
+  "name": "hostdev",
+  "version": "0.2.0",
+  "description": "Serve local development servers at https://<name>.localhost and on the LAN, through Caddy, with no port to remember.",
   "author": {
     "name": "Giovanni Porcari"
   },

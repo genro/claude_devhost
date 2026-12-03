@@ -1,14 +1,14 @@
 {
-  "name": "devhost",
-  "description": "Serve local development servers at https://<name>.localhost through Caddy.",
+  "name": "hostdev",
+  "description": "Serve local development servers at https://<name>.localhost and on the LAN, through Caddy, with no port to remember.",
   "owner": {
     "name": "Giovanni Porcari"
   },
   "plugins": [
     {
-      "name": "devhost",
+      "name": "hostdev",
       "source": "./",
-      "description": "Serve local development servers at https://<name>.localhost through Caddy."
+      "description": "Serve local development servers at https://<name>.localhost and on the LAN, through Caddy, with no port to remember."
     }
   ]
 }
