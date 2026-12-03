@@ -3,6 +3,9 @@
     hostdev                          the interactive menu
     hostdev start [--cwd DIR] [--name NAME] [--instance INSTANCE] [--config CONFIG] [--lan]
     hostdev start [...] --port PORT [--path PATH] -- COMMAND [ARG ...]
+    hostdev register --port PORT --pid PID [--cwd DIR] [--name NAME] [--instance INSTANCE]
+                     [--lan] [--path PATH]
+    hostdev unregister HOST
     hostdev stop HOST
     hostdev lan HOST on|off
     hostdev list
@@ -39,8 +42,16 @@ def parser():
     start.add_argument("--lan", action="store_true")
     start.add_argument("--port", type=int)
     start.add_argument("--path", default="/")
-    stop = commands.add_parser("stop")
-    stop.add_argument("host")
+    register = commands.add_parser("register")
+    register.add_argument("--port", type=int, required=True)
+    register.add_argument("--pid", type=int, required=True)
+    register.add_argument("--cwd", default=".")
+    register.add_argument("--name")
+    register.add_argument("--instance")
+    register.add_argument("--lan", action="store_true")
+    register.add_argument("--path", default="/")
+    for name in ("stop", "unregister"):
+        commands.add_parser(name).add_argument("host")
     lan = commands.add_parser("lan")
     lan.add_argument("host")
     lan.add_argument("state", choices=["on", "off"])
@@ -59,8 +70,13 @@ def run(hostdev, args, command):
         return hostdev.start(cwd=args.cwd, name=args.name, instance=args.instance,
                              config=args.config, lan=args.lan, command=command,
                              port=args.port, path=args.path)
+    if args.command == "register":
+        return hostdev.register(args.port, args.pid, cwd=args.cwd, name=args.name,
+                                instance=args.instance, lan=args.lan, path=args.path)
     if args.command == "stop":
         return hostdev.stop(args.host)
+    if args.command == "unregister":
+        return hostdev.unregister(args.host)
     if args.command == "lan":
         return hostdev.lan(args.host, args.state == "on")
     return {"list": hostdev.list, "ca": hostdev.ca, "check": hostdev.check,
