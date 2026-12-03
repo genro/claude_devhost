@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-03
+
+### Fixed
+
+- `start` gives an error when the application stops in the 3 seconds after its port
+  listens. Before, it gave the link and Caddy answered 502.
+
+### Changed
+
+- A `start` that succeeds takes 3 seconds more.
+
 ## [0.2.0] - 2026-12-03
 
 ### Changed
