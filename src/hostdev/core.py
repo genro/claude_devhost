@@ -10,6 +10,9 @@ With ``lan``, the host gets a second name for the devices of the local network:
 on the network (see ``mdns``). The certificate comes from the local CA of Caddy. A phone
 accepts it after ``HostDev.ca`` sends the root certificate and the user trusts it.
 
+``HostDev.register`` serves an application that another process started, on the port
+of that process. ``HostDev.unregister`` removes the host and does not stop that process.
+
 State: ``<state_dir>/instances.json``, ``<state_dir>/sites/<host>.caddy`` and
 ``<state_dir>/logs/``. The Caddyfile of Homebrew imports ``<state_dir>/sites/*.caddy``.
 """
@@ -303,18 +306,61 @@ class HostDev:
         self.write_instances(instances)
         return {**self.describe(host, entry), "caddy_error": self.caddy_reload()}
 
-    def stop(self, host):
+    def register(self, port, pid, cwd=".", name=None, instance=None, lan=False, path="/"):
+        """Serve an application that the process ``pid`` started on ``port``.
+
+        The entry has no ``command`` and no ``log``: hostdev did not start the process.
+        """
+        cwd = str(Path(cwd).resolve())
+        host = host_name(name or Path(cwd).name, instance)
+        instances = self.read_instances()
+        current = instances.get(host)
+        if current and current["pid"] != pid and alive(current["pid"]):
+            return {"error": f"{host!r} is in use.", **self.describe(host, current)}
+        if not listening(port):
+            return {"error": f"No application listens on port {port}."}
+        if current and self.lan_alive(current):
+            os.kill(current["lan_pid"], signal.SIGTERM)
+        entry = {"port": port, "pid": pid, "cwd": cwd, "log": None, "command": None,
+                 "path": path, "lan_pid": self.publish(host) if lan else None}
+        self.write_site(host, entry)
+        instances[host] = entry
+        self.write_instances(instances)
+        return {**self.describe(host, entry), "caddy_error": self.caddy_reload()}
+
+    def terminate(self, entry):
+        """Stop the application of an entry. A registered process is not a group leader."""
+        if not alive(entry["pid"]):
+            return
+        if entry["command"] is None:
+            os.kill(entry["pid"], signal.SIGTERM)
+        else:
+            os.killpg(entry["pid"], signal.SIGTERM)
+
+    def remove(self, host):
+        """Remove a host: its entry, its site file and its LAN name. Returns the entry."""
         instances = self.read_instances()
         entry = instances.pop(host, None)
         if entry is None:
-            return {"error": f"No instance {host!r}.", "hosts": sorted(instances)}
-        if alive(entry["pid"]):
-            os.killpg(entry["pid"], signal.SIGTERM)
+            return None
         if self.lan_alive(entry):
             os.kill(entry["lan_pid"], signal.SIGTERM)
         (self.sites_dir / f"{host}.caddy").unlink(missing_ok=True)
         self.write_instances(instances)
+        return entry
+
+    def stop(self, host):
+        entry = self.remove(host)
+        if entry is None:
+            return {"error": f"No instance {host!r}.", "hosts": sorted(self.read_instances())}
+        self.terminate(entry)
         return {"stopped": host, "caddy_error": self.caddy_reload()}
+
+    def unregister(self, host):
+        """Remove a host. The application continues to run."""
+        if self.remove(host) is None:
+            return {"error": f"No instance {host!r}.", "hosts": sorted(self.read_instances())}
+        return {"unregistered": host, "caddy_error": self.caddy_reload()}
 
     def list(self):
         return [self.describe(host, entry) for host, entry in self.read_instances().items()]

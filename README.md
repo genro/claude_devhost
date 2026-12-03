@@ -84,6 +84,9 @@ The commands:
 ```
 hostdev start [--cwd DIR] [--name NAME] [--instance INSTANCE] [--config CONFIG] [--lan]
 hostdev start [...] --port PORT [--path PATH] -- COMMAND [ARG ...]
+hostdev register --port PORT --pid PID [--cwd DIR] [--name NAME] [--instance INSTANCE]
+                 [--lan] [--path PATH]
+hostdev unregister HOST
 hostdev stop HOST
 hostdev lan HOST on|off
 hostdev list
@@ -97,6 +100,10 @@ Each command writes one JSON line. An example with no `launch.json`:
 ```bash
 hostdev start --lan --port 8000 -- uvicorn app:application --port 8000
 ```
+
+`register` serves an application that you started yourself, on its port. `unregister`
+removes the host and does not stop the application. A program can do the same with
+`HostDev().register(port, pid, ...)` and `HostDev().unregister(host)`.
 
 ## Use from Claude
 

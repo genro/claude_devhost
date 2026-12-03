@@ -1,10 +1,27 @@
 import json
+import subprocess
 import sys
+import time
 
 import pytest
 from conftest import LocalHostDev
 
 from hostdev.core import PORT_RANGE, alive, listening
+
+FOREIGN_PORT = 8290
+
+
+@pytest.fixture
+def foreign():
+    """A real HTTP server that hostdev did not start."""
+    process = subprocess.Popen([sys.executable, "-m", "http.server", str(FOREIGN_PORT),
+                                "--bind", "127.0.0.1"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    while not listening(FOREIGN_PORT):
+        time.sleep(0.1)
+    yield process
+    process.terminate()
+    process.wait()
 
 
 def test_configuration_reads_the_first_or_the_named_one(hostdev, project):
@@ -127,3 +144,49 @@ def test_add_import_line_keeps_the_lines_that_are_there(hostdev):
     text = hostdev.caddyfile.read_text()
     assert text.startswith("example.localhost {\n\trespond ok\n}\n")
     assert text.endswith(hostdev.import_line + "\n")
+
+
+def test_register_serves_a_process_that_hostdev_did_not_start(hostdev, foreign, tmp_path):
+    result = hostdev.register(FOREIGN_PORT, foreign.pid, cwd=str(tmp_path), name="mine",
+                              instance="v1", lan=True, path="/x/")
+    assert result["url"] == "https://v1.mine.localhost/x/"
+    assert result["lan_url"] == "https://v1-mine.local/x/"
+    assert result["port"] == FOREIGN_PORT
+    assert result["pid"] == foreign.pid
+    site = (hostdev.sites_dir / "v1.mine.localhost.caddy").read_text()
+    assert f"reverse_proxy 127.0.0.1:{FOREIGN_PORT}" in site
+
+
+def test_register_needs_a_listening_port(hostdev, tmp_path):
+    result = hostdev.register(FOREIGN_PORT, 1, cwd=str(tmp_path), name="mine")
+    assert result["error"] == f"No application listens on port {FOREIGN_PORT}."
+    assert hostdev.read_instances() == {}
+
+
+def test_register_refuses_a_host_of_another_running_process(hostdev, foreign, project):
+    hostdev.start(cwd=str(project))
+    result = hostdev.register(FOREIGN_PORT, foreign.pid, cwd=str(project))
+    assert result["error"] == "'my-app.localhost' is in use."
+
+
+def test_unregister_removes_the_site_and_keeps_the_process(hostdev, foreign, tmp_path):
+    hostdev.register(FOREIGN_PORT, foreign.pid, cwd=str(tmp_path), name="mine", lan=True)
+    lan_pid = hostdev.read_instances()["mine.localhost"]["lan_pid"]
+    assert hostdev.unregister("mine.localhost") == {"unregistered": "mine.localhost",
+                                                    "caddy_error": None}
+    assert not (hostdev.sites_dir / "mine.localhost.caddy").exists()
+    assert hostdev.read_instances() == {}
+    assert foreign.poll() is None
+    assert listening(FOREIGN_PORT)
+    assert lan_pid is not None
+
+
+def test_stop_ends_a_registered_process(hostdev, foreign, tmp_path):
+    hostdev.register(FOREIGN_PORT, foreign.pid, cwd=str(tmp_path), name="mine")
+    assert hostdev.stop("mine.localhost")["stopped"] == "mine.localhost"
+    assert foreign.wait(timeout=5) is not None
+
+
+def test_unregister_of_an_unknown_host_is_an_error(hostdev):
+    assert hostdev.unregister("nothing.localhost")["error"] == \
+        "No instance 'nothing.localhost'."

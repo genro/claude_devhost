@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- `register` serves an application that another process started, on the port of that
+  process. `unregister` removes the host and does not stop the application. The two are
+  commands and methods of `HostDev`.
+
 ## [0.2.1] - 2026-12-03
 
 ### Fixed
