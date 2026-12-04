@@ -66,6 +66,13 @@ A phone accepts the certificate after one setup, once for each Mac:
    certificate of the local CA of Caddy. The user selects the iPhone in the panel.
 2. Give the user the `steps` of the JSON line. The user does them on the iPhone.
 
+## Foreground form (for the user's terminal)
+
+`hostdev [--name NAME] [--instance INSTANCE] [--lan] [--open] COMMAND` runs COMMAND in the
+foreground of a terminal and serves it until COMMAND stops. It writes no JSON line. Give
+this form to a user who wants the server in their own terminal. Use `start` when you start
+the server yourself.
+
 ## Stop ("stop it", "fermalo")
 
 Run `HOSTDEV list`, find the host, then `HOSTDEV stop <host>`. With more than one candidate,

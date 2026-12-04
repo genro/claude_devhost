@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Added
+
+- `hostdev COMMAND` runs a command in the foreground and serves it. The form
+  `hostdev run -- COMMAND` does the same. The options are `--name`, `--instance`, `--lan`,
+  `--port` and `--open`.
+- hostdev reads the name and the port from a line `Published <name> on port <port>` in the
+  output of the command. Without that line, it uses the name of the folder and the TCP
+  port that the command listens on.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added

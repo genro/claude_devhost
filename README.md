@@ -79,9 +79,40 @@ caddy trust
 the LAN, stop a host, send the CA to the iPhone. On a new Mac the menu asks before each
 setup step.
 
-The commands:
+### Run a command in the foreground
+
+Write `hostdev` before the command of your server:
+
+```bash
+hostdev --lan uvicorn app:application
+```
+
+- The server runs in your terminal: its output and Ctrl-C stay as they are.
+- hostdev does not change the command and knows nothing about it.
+- The host goes away when the server stops.
+
+hostdev finds the name and the port in this order:
+
+1. `--name` and `--port`, when you give them.
+2. A line `Published <name> on port <port>` in the output of the server.
+3. The name of the folder, and the TCP port that the server listens on.
+
+The options go before the command: `--name NAME`, `--instance INSTANCE`, `--lan`,
+`--port PORT`, `--open`. Use `hostdev run -- COMMAND` when the command has the name of a
+command of hostdev.
+
+A server can write the `Published` line to give its own name. `gnr web serve` of GenroPy
+writes it:
+
+```bash
+hostdev --lan gnr web serve myinstance -p auto
+```
+
+### The other commands
+
 
 ```
+hostdev [run] [--name NAME] [--instance INSTANCE] [--lan] [--port PORT] [--open] COMMAND
 hostdev start [--cwd DIR] [--name NAME] [--instance INSTANCE] [--config CONFIG] [--lan]
 hostdev start [...] --port PORT [--path PATH] -- COMMAND [ARG ...]
 hostdev register --port PORT --pid PID [--cwd DIR] [--name NAME] [--instance INSTANCE]
@@ -95,7 +126,7 @@ hostdev check
 hostdev setup
 ```
 
-Each command writes one JSON line. An example with no `launch.json`:
+Each command, but `run`, writes one JSON line. An example with no `launch.json`:
 
 ```bash
 hostdev start --lan --port 8000 -- uvicorn app:application --port 8000
