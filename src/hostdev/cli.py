@@ -1,6 +1,8 @@
 """The command line of hostdev.
 
     hostdev                          the interactive menu
+    hostdev [run] [--name NAME] [--instance INSTANCE] [--lan] [--port PORT] [--open]
+            [--] COMMAND [ARG ...]   run COMMAND in the foreground and serve it
     hostdev start [--cwd DIR] [--name NAME] [--instance INSTANCE] [--config CONFIG] [--lan]
     hostdev start [...] --port PORT [--path PATH] -- COMMAND [ARG ...]
     hostdev register --port PORT --pid PID [--cwd DIR] [--name NAME] [--instance INSTANCE]
@@ -14,7 +16,10 @@
     hostdev setup
     hostdev publish ALIAS            internal: keep ALIAS.local on the LAN
 
-Each command, but the menu and ``publish``, writes one JSON line. The exit code is 1 when
+A first word that is not a command of hostdev starts the ``run`` form. The exit code of
+``run`` is the exit code of COMMAND.
+
+Each other command, but the menu and ``publish``, writes one JSON line. The exit code is 1 when
 the JSON has an ``error`` key.
 """
 
@@ -25,6 +30,10 @@ import sys
 from hostdev.core import HostDev
 from hostdev.interactive import Menu
 from hostdev.mdns import CnamePublisher, local_host_name
+from hostdev.runner import Runner
+
+COMMANDS = ("start", "register", "unregister", "stop", "lan", "list", "ca", "check", "setup",
+            "publish", "-h", "--help")
 
 
 def say(data):
@@ -62,6 +71,30 @@ def parser():
     return result
 
 
+def run_parser():
+    result = argparse.ArgumentParser(
+        prog="hostdev [run]", description="Run COMMAND in the foreground and serve it.")
+    result.add_argument("--name", help="the name of the host; default: the name that "
+                                       "COMMAND writes, or the name of the folder")
+    result.add_argument("--instance", help="a label before the name of the host")
+    result.add_argument("--lan", action="store_true", help="serve also on the local network")
+    result.add_argument("--port", type=int, help="the port of COMMAND; default: the port "
+                                                 "that COMMAND writes or listens on")
+    result.add_argument("--open", action="store_true", help="open the browser")
+    result.add_argument("command", nargs=argparse.REMAINDER, metavar="COMMAND")
+    return result
+
+
+def run_arguments(argv):
+    """The options and the command of the ``run`` form."""
+    args = run_parser().parse_args(argv[1:] if argv[0] == "run" else argv)
+    if args.command[:1] == ["--"]:
+        args.command = args.command[1:]
+    if not args.command:
+        run_parser().error("COMMAND is missing.")
+    return args
+
+
 def run(hostdev, args, command):
     """The result of one command, as JSON data."""
     if args.command == "start":
@@ -90,6 +123,10 @@ def main(argv=None):
         return 2
     if not argv:
         return Menu(HostDev()).run()
+    if argv[0] not in COMMANDS:
+        args = run_arguments(argv)
+        return Runner(HostDev(), args.command, name=args.name, instance=args.instance,
+                      lan=args.lan, port=args.port, open_browser=args.open).run()
     command = argv[argv.index("--") + 1:] if "--" in argv else []
     args = parser().parse_args(argv[: argv.index("--")] if "--" in argv else argv)
     if args.command == "publish":

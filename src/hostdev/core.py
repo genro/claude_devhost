@@ -13,6 +13,8 @@ accepts it after ``HostDev.ca`` sends the root certificate and the user trusts i
 ``HostDev.register`` serves an application that another process started, on the port
 of that process. ``HostDev.unregister`` removes the host and does not stop that process.
 
+``runner.Runner`` runs one command in the foreground and registers it.
+
 State: ``<state_dir>/instances.json``, ``<state_dir>/sites/<host>.caddy`` and
 ``<state_dir>/logs/``. The Caddyfile of Homebrew imports ``<state_dir>/sites/*.caddy``.
 """

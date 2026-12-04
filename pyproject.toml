@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hostdev"
-version = "0.3.0"
+version = "0.4.0"
 description = "Serve local development servers at https://<name>.localhost and on the LAN, through Caddy."
 readme = "README.md"
 requires-python = ">=3.9"
